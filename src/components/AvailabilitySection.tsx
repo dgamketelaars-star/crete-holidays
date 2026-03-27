@@ -47,6 +47,7 @@ const AvailabilitySection = () => {
         .from("availability_blocks")
         .select("id, start_date, end_date, reason")
         .eq("property_id", props.id)
+        .gte("end_date", new Date().toISOString().split("T")[0])
         .order("start_date", { ascending: true });
 
       setBlocks(avail || []);
