@@ -4,6 +4,7 @@ import AboutSection from "@/components/AboutSection";
 import GallerySection from "@/components/GallerySection";
 import AmenitiesSection from "@/components/AmenitiesSection";
 import ReviewsSection from "@/components/ReviewsSection";
+import AvailabilitySection from "@/components/AvailabilitySection";
 import LocationSection from "@/components/LocationSection";
 import ContactSection from "@/components/ContactSection";
 import FooterSection from "@/components/FooterSection";
