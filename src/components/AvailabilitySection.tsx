@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CalendarDays, CheckCircle, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle, XCircle, ArrowRight } from "lucide-react";
 
 interface Property {
   id: string;
@@ -47,6 +47,7 @@ const AvailabilitySection = () => {
         .from("availability_blocks")
         .select("id, start_date, end_date, reason")
         .eq("property_id", props.id)
+        .gte("end_date", new Date().toISOString().split("T")[0])
         .order("start_date", { ascending: true });
 
       setBlocks(avail || []);
@@ -69,10 +70,10 @@ const AvailabilitySection = () => {
   if (!property) return null;
 
   const today = new Date().toISOString().split("T")[0];
-  const futureBlocks = blocks.filter((b) => b.end_date >= today);
-  const isCurrentlyAvailable = !futureBlocks.some(
+  const isCurrentlyBooked = blocks.some(
     (b) => b.start_date <= today && b.end_date >= today
   );
+  const nextBlock = blocks.find((b) => b.start_date > today);
 
   return (
     <section id="availability" className="py-20 bg-secondary/30">
@@ -92,8 +93,8 @@ const AvailabilitySection = () => {
         </div>
 
         {/* Status badge */}
-        <div className="flex justify-center mb-10">
-          {isCurrentlyAvailable ? (
+        <div className="flex justify-center mb-6">
+          {!isCurrentlyBooked ? (
             <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-5 py-2.5 font-body text-sm font-medium">
               <CheckCircle className="w-4 h-4" />
               Currently Available
@@ -106,33 +107,51 @@ const AvailabilitySection = () => {
           )}
         </div>
 
-        {/* Blocked dates */}
-        {futureBlocks.length > 0 ? (
-          <div className="space-y-3">
+        {/* Next unavailable hint */}
+        {!isCurrentlyBooked && nextBlock && (
+          <p className="text-center font-body text-sm text-muted-foreground mb-10 flex items-center justify-center gap-1.5">
+            <ArrowRight className="w-3.5 h-3.5" />
+            Next unavailable period: {formatDate(nextBlock.start_date)} — {formatDate(nextBlock.end_date)}
+          </p>
+        )}
+
+        {/* Blocked dates list */}
+        {blocks.length > 0 ? (
+          <div className="space-y-3 mt-4">
             <h3 className="text-sm font-body font-medium text-muted-foreground uppercase tracking-wider mb-4 text-center">
               Upcoming Booked Periods
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              {futureBlocks.map((block) => (
-                <div
-                  key={block.id}
-                  className="flex items-start gap-3 bg-card rounded-xl border border-border p-4 shadow-sm"
-                >
-                  <CalendarDays className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                  <div>
-                    <p className="font-body font-medium text-foreground text-sm">
-                      {formatDate(block.start_date)} — {formatDate(block.end_date)}
-                    </p>
-                    {block.reason && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{block.reason}</p>
-                    )}
+              {blocks.map((block) => {
+                const isCurrent = block.start_date <= today && block.end_date >= today;
+                return (
+                  <div
+                    key={block.id}
+                    className={`flex items-start gap-3 bg-card rounded-xl border p-4 shadow-sm ${
+                      isCurrent ? "border-primary/40 ring-1 ring-primary/20" : "border-border"
+                    }`}
+                  >
+                    <CalendarDays className="w-5 h-5 text-primary mt-0.5 shrink-0" />
+                    <div>
+                      <p className="font-body font-medium text-foreground text-sm">
+                        Booked from {formatDate(block.start_date)} to {formatDate(block.end_date)}
+                      </p>
+                      {block.reason && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{block.reason}</p>
+                      )}
+                      {isCurrent && (
+                        <span className="text-xs text-primary font-medium mt-1 inline-block">
+                          Currently active
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : (
-          <p className="text-center font-body text-muted-foreground">
+          <p className="text-center font-body text-muted-foreground mt-4">
             No upcoming bookings — the studio is open for reservations!
           </p>
         )}
